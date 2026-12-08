@@ -5,9 +5,11 @@ import { verbs } from './dictionary/verbs'
 import { loadProgress, pickVerb, recordAnswer, saveProgress } from './practice/session'
 import { accepts } from './practice/validator'
 import type { Progress } from './practice/session'
+import Tour from './Tour'
+import { rememberTour, shouldShowTour, tourSteps } from './tour'
+import type { Page } from './tour'
 import './App.css'
 
-type Page = 'learn' | 'drill' | 'review'
 type Scope = 'core' | 'common' | 'all'
 type ClassFilter = 'all' | Verb['class']
 
@@ -60,6 +62,10 @@ function App() {
   const [answer, setAnswer] = useState('')
   const [checked, setChecked] = useState<boolean | null>(null)
   const [hint, setHint] = useState(false)
+  const [tourStep, setTourStep] = useState<number | null>(() => shouldShowTour() ? 0 : null)
+  const [tourReturnPage, setTourReturnPage] = useState<Page>('drill')
+  const tourTrigger = useRef<HTMLElement | null>(null)
+  const restoreTourFocus = useRef(false)
   const seen = useRef(new Set<string>())
   const recent = useRef<string[]>([])
   const input = useRef<HTMLInputElement>(null)
@@ -84,10 +90,36 @@ function App() {
     }
   }, [question])
   useEffect(() => {
-    if (page !== 'drill') return
+    if (page !== 'drill' || tourStep !== null) return
     if (checked === null) input.current?.focus()
     else nextButton.current?.focus()
-  }, [checked, question, page])
+  }, [checked, question, page, tourStep])
+  useEffect(() => {
+    if (tourStep !== null || !restoreTourFocus.current) return
+    restoreTourFocus.current = false
+    if (tourTrigger.current?.isConnected) tourTrigger.current.focus()
+    else if (page === 'drill') (checked === null ? input.current : nextButton.current)?.focus()
+    else document.querySelector<HTMLButtonElement>(`[data-nav="${page}"]`)?.focus()
+  }, [tourStep, page, checked])
+
+  function startTour() {
+    tourTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setTourReturnPage(page)
+    setPage(tourSteps[0].page)
+    setTourStep(0)
+  }
+
+  function moveTour(step: number) {
+    setPage(tourSteps[step].page)
+    setTourStep(step)
+  }
+
+  function closeTour() {
+    rememberTour()
+    restoreTourFocus.current = true
+    setPage(tourReturnPage)
+    setTourStep(null)
+  }
 
   function next(poolOverride = pool, formOverride = ruleForm(source, target), stats = progress, reset = false) {
     if (reset) { seen.current.clear(); recent.current = [] }
@@ -134,30 +166,32 @@ function App() {
   const display = question ? conjugate(question, source).result : ''
   const solution = question ? conjugate(question, target) : undefined
   const teaching = question ? conjugate(question, ruleForm(source, target)) : undefined
+  const learnTarget = target === 'dictionary' ? 'te' : target
   const rules = useMemo(() => {
     const found = new Map<string, Verb>()
     for (const level of ['core', 'common', 'all']) {
       for (const verb of verbs) {
         if (verb.level !== level) continue
-        const id = conjugate(verb, target).rule.id
+        const id = conjugate(verb, learnTarget).rule.id
         if (!found.has(id)) found.set(id, verb)
       }
     }
-    return [...found].map(([id, verb]) => ({ id, verb, data: conjugate(verb, target) }))
-  }, [target])
+    return [...found].map(([id, verb]) => ({ id, verb, data: conjugate(verb, learnTarget) }))
+  }, [learnTarget])
   const weakRules = Object.entries(progress.rules)
     .filter(([, score]) => score.attempts > score.correct)
     .sort((a, b) => (b[1].attempts - b[1].correct) - (a[1].attempts - a[1].correct))
 
   return (
-    <div className="shell">
+    <>
+    <div className="shell" inert={tourStep !== null}>
       <header className="topbar">
         <button className="brand" onClick={() => setPage('drill')} aria-label="Kotoba home">
           <span className="brand-mark">言</span><span>Kotoba<span className="brand-dot">.</span><small>VERB PRACTICE</small></span>
         </button>
         <nav aria-label="Main navigation">
           {(['learn', 'drill', 'review'] as const).map((item) =>
-            <button key={item} className={page === item ? 'nav-active' : ''} onClick={() => {
+            <button key={item} data-nav={item} className={page === item ? 'nav-active' : ''} onClick={() => {
               if (item === 'learn' && target === 'dictionary') settings({ target: 'te' })
               setPage(item)
             }}>
@@ -174,7 +208,7 @@ function App() {
             <div className="heading-count"><strong>{progress.total}</strong><span>answers given</span></div>
           </div>
           <div className="workspace">
-            <aside className="settings-panel">
+            <aside className="settings-panel" data-tour="settings">
               <div className="panel-title">Practice settings</div>
               <label htmlFor="source">FROM</label>
               <select id="source" value={source} onChange={(event) => settings({ source: event.target.value as Form })}>
@@ -196,7 +230,7 @@ function App() {
               </select>
               {ruleId && <button className="rule-filter" onClick={() => settings({ ruleId: '' })}>Rule focus: {ruleId} <span>×</span></button>}
             </aside>
-            <section className="exercise" aria-live="polite">
+            <section className="exercise" data-tour="practice" aria-live="polite">
               {question && solution && teaching && source !== target ? <>
                 <div className="exercise-top"><span className="exercise-number">CONJUGATION PRACTICE</span><span className="class-pill">{classNames[question.class]}</span></div>
                 <div className="prompt"><span className="prompt-caption">CONVERT THIS VERB</span>
@@ -232,8 +266,8 @@ function App() {
 
         {page === 'learn' && <><div className="page-heading"><div><h1>Conjugation rules</h1>
           <p>Browse rules by form and practice each one.</p></div></div>
-          <div className="learn-toolbar"><label htmlFor="learn-form">EXPLORE FORM</label>
-            <select id="learn-form" value={target} onChange={(event) => settings({ target: event.target.value as Form })}>
+          <div className="learn-toolbar" data-tour="learn"><label htmlFor="learn-form">EXPLORE FORM</label>
+            <select id="learn-form" value={learnTarget} onChange={(event) => settings({ target: event.target.value as Form })}>
               {FORMS.filter((form) => form.id !== 'dictionary').map((form) => <option key={form.id} value={form.id}>{form.label}</option>)}</select>
             <span>{rules.length} transformations</span></div>
           <div className="rule-grid">{rules.map(({ id, verb, data }) => <article className="rule-card" key={id}>
@@ -241,7 +275,7 @@ function App() {
             <h2><span className="removed">{data.transformations[0].from}</span> <span className="muted-arrow">→</span> <span className="added">{data.transformations[0].to}</span></h2>
             <p>{data.transformations[0].explanation}</p>
             <div className="rule-example">{verb.expression} <span>→</span> {data.result}</div>
-            <button onClick={() => { settings({ ruleId: id, scope: 'all', source: 'dictionary' }); setPage('drill') }}>Practice this rule <span>↗</span></button>
+            <button onClick={() => { settings({ ruleId: id, scope: 'all', source: 'dictionary', target: learnTarget }); setPage('drill') }}>Practice this rule <span>↗</span></button>
           </article>)}</div>
         </>}
 
@@ -250,7 +284,7 @@ function App() {
           <div className="stats-grid"><div><span>ANSWERS</span><strong>{progress.total}</strong></div>
             <div><span>BEST STREAK</span><strong>{progress.bestStreak}</strong></div>
             <div><span>RULES TO REVISIT</span><strong>{weakRules.length}</strong></div></div>
-          <section className="review-panel"><div className="review-heading"><h2>Rules to revisit</h2><p>Rules with missed answers appear here.</p></div>
+          <section className="review-panel" data-tour="review"><div className="review-heading"><h2>Rules to revisit</h2><p>Rules with missed answers appear here.</p></div>
             {weakRules.length ? weakRules.map(([id, score]) => <div className="weak-row" key={id}>
               <div><strong>{id}</strong><span>{score.correct} correct · {score.attempts - score.correct} incorrect</span></div>
               <button onClick={() => { settings({ ruleId: id, scope: 'all', source: 'dictionary', target: FORMS.find((form) =>
@@ -261,8 +295,11 @@ function App() {
           <button className="weak-start" disabled={!weakRules.length} onClick={() => { settings({ weakOnly: true, ruleId: '', scope: 'all' }); setPage('drill') }}>Practice missed verbs and rules →</button>
         </>}
       </main>
-      <footer><span>言 KOTOBA · VERB PRACTICE</span><span>Dictionary: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict · EDRDG</a> · <a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a></span></footer>
+      <footer><span>言 KOTOBA · VERB PRACTICE</span><button className="tour-replay" onClick={startTour}>Take the tour</button><span>Dictionary: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict · EDRDG</a> · <a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a></span></footer>
     </div>
+    {tourStep !== null && <Tour step={tourStep} onBack={() => moveTour(tourStep - 1)}
+      onNext={() => tourStep === tourSteps.length - 1 ? closeTour() : moveTour(tourStep + 1)} onClose={closeTour} />}
+    </>
   )
 }
 
