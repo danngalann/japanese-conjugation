@@ -8,7 +8,7 @@ import type { Progress } from './practice/session'
 import Tour from './Tour'
 import { rememberTour, shouldShowTour, tourSteps } from './tour'
 import type { Page } from './tour'
-import './App.css'
+import { sendTelemetry } from './telemetry/client'
 
 type Scope = 'core' | 'common' | 'all'
 type ClassFilter = 'all' | Verb['class']
@@ -66,6 +66,9 @@ function App() {
   const [tourReturnPage, setTourReturnPage] = useState<Page>('drill')
   const tourTrigger = useRef<HTMLElement | null>(null)
   const restoreTourFocus = useRef(false)
+  const firstView = useRef(true)
+  const lastView = useRef<Page | null>(null)
+  const initialTour = useRef(tourStep !== null)
   const seen = useRef(new Set<string>())
   const recent = useRef<string[]>([])
   const input = useRef<HTMLInputElement>(null)
@@ -83,6 +86,24 @@ function App() {
     pickVerb(verbs.filter((verb) => verb.level === 'core'), 'te', progress, new Set(), []))
 
   useEffect(() => { saveProgress(progress) }, [progress])
+  useEffect(() => {
+    if (tourStep !== null || lastView.current === page) return
+    lastView.current = page
+    const connection = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection
+    sendTelemetry({
+      event: 'pageview', view: page, referrer: firstView.current ? document.referrer : '',
+      lang: navigator.language, tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      viewport: `${window.innerWidth}x${window.innerHeight}`, screen: `${screen.width}x${screen.height}`,
+      dpr: window.devicePixelRatio, connection: connection?.effectiveType,
+    })
+    firstView.current = false
+  }, [page, tourStep])
+  useEffect(() => {
+    if (initialTour.current) {
+      initialTour.current = false
+      sendTelemetry({ event: 'tour', action: 'start' })
+    }
+  }, [])
   useEffect(() => {
     if (question) {
       seen.current.add(question.id)
@@ -103,6 +124,7 @@ function App() {
   }, [tourStep, page, checked])
 
   function startTour() {
+    sendTelemetry({ event: 'tour', action: 'start' })
     tourTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setTourReturnPage(page)
     setPage(tourSteps[0].page)
@@ -114,7 +136,8 @@ function App() {
     setTourStep(step)
   }
 
-  function closeTour() {
+  function closeTour(action: 'complete' | 'skip') {
+    sendTelemetry({ event: 'tour', action })
     rememberTour()
     restoreTourFocus.current = true
     setPage(tourReturnPage)
@@ -158,6 +181,7 @@ function App() {
   function check() {
     if (!question || checked !== null || !normalize(answer)) return
     const correct = accepts(answer, question, target)
+    sendTelemetry({ event: 'answer', correct, source, target, verbClass: question.class })
     setChecked(correct)
     const updated = recordAnswer(progress, question, conjugate(question, ruleForm(source, target)).rule.id, correct)
     setProgress(updated)
@@ -298,7 +322,7 @@ function App() {
       <footer><span>言 KOTOBA · VERB PRACTICE</span><button className="tour-replay" onClick={startTour}>Take the tour</button><span>Dictionary: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict · EDRDG</a> · <a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a></span></footer>
     </div>
     {tourStep !== null && <Tour step={tourStep} onBack={() => moveTour(tourStep - 1)}
-      onNext={() => tourStep === tourSteps.length - 1 ? closeTour() : moveTour(tourStep + 1)} onClose={closeTour} />}
+      onNext={() => tourStep === tourSteps.length - 1 ? closeTour('complete') : moveTour(tourStep + 1)} onClose={() => closeTour('skip')} />}
     </>
   )
 }
