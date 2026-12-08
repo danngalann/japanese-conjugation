@@ -211,7 +211,7 @@ function App() {
     <div className="shell" inert={tourStep !== null}>
       <header className="topbar">
         <button className="brand" onClick={() => setPage('drill')} aria-label="Kotoba home">
-          <span className="brand-mark">言</span><span>Kotoba<span className="brand-dot">.</span><small>VERB PRACTICE</small></span>
+          <span className="brand-mark" aria-hidden="true" /><span>Kotoba<span className="brand-dot">.</span><small>VERB PRACTICE</small></span>
         </button>
         <nav aria-label="Main navigation">
           {(['learn', 'drill', 'review'] as const).map((item) =>
