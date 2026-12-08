@@ -1,6 +1,6 @@
-# Kotoba · Japanese Verb Studio
+# Kotoba · Japanese Verb Practice
 
-A static React application for learning Japanese verb conjugation. Dictionary form is canonical: every prompt, answer, explanation and highlighted transformation comes from the same pure TypeScript rule engine.
+A Next.js application for learning Japanese verb conjugation. Dictionary form is canonical: every prompt, answer, explanation and highlighted transformation comes from the same pure TypeScript rule engine.
 
 ## Run locally
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Use **Learn** to explore transformations and launch focused exercises, **Practice** to convert between any two of the nine supported forms, and **Review** to revisit rules and verbs answered incorrectly. Written Japanese and matching kana readings are accepted; romaji typed in the answer box is converted to kana when checking. Progress, weak rules and streaks stay in this browser's local storage. There is no server or account.
+Use **Learn** to explore transformations and launch focused exercises, **Practice** to convert between any two of the nine supported forms, and **Review** to revisit rules and verbs answered incorrectly. Written Japanese and matching kana readings are accepted; romaji typed in the answer box is converted to kana when checking. Progress, weak rules and streaks stay in this browser's local storage. No account is needed.
 
 Supported forms: dictionary, ます, ません, ました, ませんでした, ない, なかった, て and た. All conversions pass through the dictionary verb. The starter set is a hand-picked set of common verbs; "Common" follows JMdict priority tags, **not** JLPT levels. "All modern verbs" includes additional supported entries. Selection avoids repeats within a set and increases the probability of weak verbs and rules on subsequent cycles.
 
@@ -28,7 +28,17 @@ node scripts/build-dictionary.mjs
 
 Tests cover each rule family and exception, every generated verb across all nine forms, answer validation, UI flows, and an independent comparison with `kamiya-codec` for regular て/た/ない forms. The oracle does not recognize compound 行く expressions, which are checked with curated fixtures instead. The corpus intentionally excludes verb classes that need rules this version does not implement, including ある. No arbitrary deconjugation of an unknown word is attempted: reverse exercises are generated from known dictionary entries.
 
-Run `npm run build` to produce a static site in `dist/` for any static host. Keep the JMdict-derived lexicon attribution and CC BY-SA 4.0 terms when redistributing it.
+Run `npm run build` to produce the Next.js standalone server. Keep the JMdict-derived lexicon attribution and CC BY-SA 4.0 terms when redistributing it.
+
+## Telemetry
+
+The browser sends screen views, web vitals, tour actions and answer outcomes to
+`/api/telemetry`. Answer events contain the selected forms, verb class and
+correctness, not the verb or entered answer. The server validates and rate-limits
+events and writes JSON to stdout for Alloy and Loki. No cookies are used. The
+deployed endpoint trusts client-IP headers from Caddy; do not expose the app
+container directly. Caddy access logs and telemetry retain raw client IPs under
+the server's 60-day Loki retention.
 
 ## Container deployment
 
@@ -38,6 +48,6 @@ Build and run the production site with Docker Compose:
 docker compose up --build -d
 ```
 
-The container serves the static application on port 80 within the external Docker `proxy` network.
+The container serves Next.js on port 80 within the external Docker `proxy` network.
 The home-server Ansible configuration publishes it through Caddy at
-`http://kotoba.lan`.
+`https://kotoba.danngalann.com` and `http://kotoba.lan`.
