@@ -63,6 +63,7 @@ function App() {
   const seen = useRef(new Set<string>())
   const recent = useRef<string[]>([])
   const input = useRef<HTMLInputElement>(null)
+  const nextButton = useRef<HTMLButtonElement>(null)
 
   const pool = useMemo(() => verbs.filter((verb) =>
     (scope === 'all' || verb.level === 'core' || (scope === 'common' && verb.level === 'common')) &&
@@ -83,7 +84,9 @@ function App() {
     }
   }, [question])
   useEffect(() => {
-    if (checked === null && page === 'drill') input.current?.focus()
+    if (page !== 'drill') return
+    if (checked === null) input.current?.focus()
+    else nextButton.current?.focus()
   }, [checked, question, page])
 
   function next(poolOverride = pool, formOverride = ruleForm(source, target), stats = progress, reset = false) {
@@ -150,7 +153,7 @@ function App() {
     <div className="shell">
       <header className="topbar">
         <button className="brand" onClick={() => setPage('drill')} aria-label="Kotoba home">
-          <span className="brand-mark">言</span><span>Kotoba<span className="brand-dot">.</span><small>VERB STUDIO</small></span>
+          <span className="brand-mark">言</span><span>Kotoba<span className="brand-dot">.</span><small>VERB PRACTICE</small></span>
         </button>
         <nav aria-label="Main navigation">
           {(['learn', 'drill', 'review'] as const).map((item) =>
@@ -166,13 +169,13 @@ function App() {
 
       <main>
         {page === 'drill' && <>
-          <div className="page-heading"><div><span className="eyebrow">PRACTICE / THE DAILY DRILL</span>
-            <h1>Make it <em>click.</em></h1><p>One verb at a time. Find the pattern, then make it yours.</p></div>
+          <div className="page-heading"><div><h1>Verb practice</h1>
+            <p>Conjugate verbs and review the rules.</p></div>
             <div className="heading-count"><strong>{progress.total}</strong><span>answers given</span></div>
           </div>
           <div className="workspace">
             <aside className="settings-panel">
-              <div className="panel-title"><span className="tiny-icon">⌘</span> Your session</div>
+              <div className="panel-title">Practice settings</div>
               <label htmlFor="source">FROM</label>
               <select id="source" value={source} onChange={(event) => settings({ source: event.target.value as Form })}>
                 {FORMS.map((form) => <option key={form.id} value={form.id}>{form.label}</option>)}
@@ -192,7 +195,6 @@ function App() {
                 <option value="ichidan">一段 · Ichidan</option><option value="suru">する · Irregular</option><option value="kuru">来る · Irregular</option>
               </select>
               {ruleId && <button className="rule-filter" onClick={() => settings({ ruleId: '' })}>Rule focus: {ruleId} <span>×</span></button>}
-              <div className="sidebar-footer"><span className="accent-spark">✳</span> All answers come from the same rule engine that powers the lessons.</div>
             </aside>
             <section className="exercise" aria-live="polite">
               {question && solution && teaching && source !== target ? <>
@@ -207,29 +209,29 @@ function App() {
                   <div className="input-row"><input id="answer" ref={input} autoComplete="off" autoCorrect="off" spellCheck={false}
                     placeholder="Type the conjugated verb…" value={answer} onChange={(event) => setAnswer(event.target.value)} />
                     <button className="primary-button" type="submit" disabled={!normalize(answer)}>Check <span>↵</span></button></div>
-                  <div className="answer-help"><span>Kanji, kana, or romaji input accepted</span><button type="button" onClick={() => setHint(true)}>Need a hint?</button></div>
+                  <div className="answer-help"><span>Kanji, kana, or romaji accepted</span><button type="button" onClick={() => setHint(true)}>Show hint</button></div>
                   {hint && <div className="hint">Look at the ending: {target === 'dictionary'
                     ? `${teaching.segments.added} → ${teaching.segments.removed}`
                     : `${teaching.segments.removed} → ${teaching.segments.added}`}</div>}
                 </form> : <div className="feedback">
-                  <div className={checked ? 'feedback-heading correct' : 'feedback-heading incorrect'}>{checked ? '✓ Nicely done!' : '↗ Keep the pattern in mind'}</div>
+                  <div className={checked ? 'feedback-heading correct' : 'feedback-heading incorrect'}>{checked ? '✓ Correct' : 'Incorrect'}</div>
                   {!checked && <p className="your-answer">You wrote: {answer}</p>}
                   {source !== 'dictionary' && target !== 'dictionary' && <div className="bridge">{display} <span>→</span> {question.expression} <span>→</span> {solution.result}</div>}
                   {target === 'dictionary'
                     ? <ReverseTransformation verb={question} source={source} />
                     : <Transformation verb={question} form={target} />}
                   <p className="explanation">{target === 'dictionary' ? 'Reverse the change to return to dictionary form. ' : ''}{teaching.rule.explanation}</p>
-                  <button className="primary-button next-button" onClick={() => next()}>Next verb <span>→</span></button>
+                  <button ref={nextButton} className="primary-button next-button" onClick={() => next()}>Next verb <span aria-hidden="true">→</span></button>
                 </div>}
                 <div className="exercise-bottom"><span><span className="dot" /> {pool.length.toLocaleString()} verbs in this set</span><span>{progress.streak} in a row <span className="accent-spark">✳</span></span></div>
-              </> : <div className="empty-state"><span>✳</span><h2>{source === target ? 'Choose different forms' : 'No verbs in this set yet'}</h2>
+              </> : <div className="empty-state"><span>✳</span><h2>{source === target ? 'Choose different forms' : 'No verbs in this set'}</h2>
                 <p>{source === target ? 'Your starting form and target form should differ.' : 'Try a broader vocabulary set, another class, or a different rule.'}</p></div>}
             </section>
           </div>
         </>}
 
-        {page === 'learn' && <><div className="page-heading"><div><span className="eyebrow">LEARN / THE RULE BOOK</span>
-          <h1>See the <em>shift.</em></h1><p>Every answer is a transformation. Explore the rules, then practice one in isolation.</p></div></div>
+        {page === 'learn' && <><div className="page-heading"><div><h1>Conjugation rules</h1>
+          <p>Browse rules by form and practice each one.</p></div></div>
           <div className="learn-toolbar"><label htmlFor="learn-form">EXPLORE FORM</label>
             <select id="learn-form" value={target} onChange={(event) => settings({ target: event.target.value as Form })}>
               {FORMS.filter((form) => form.id !== 'dictionary').map((form) => <option key={form.id} value={form.id}>{form.label}</option>)}</select>
@@ -243,23 +245,23 @@ function App() {
           </article>)}</div>
         </>}
 
-        {page === 'review' && <><div className="page-heading"><div><span className="eyebrow">REVIEW / YOUR PROGRESS</span>
-          <h1>Grow from <em>mistakes.</em></h1><p>Your progress stays in this browser. No account, no pressure.</p></div></div>
+        {page === 'review' && <><div className="page-heading"><div><h1>Review</h1>
+          <p>Progress is stored in this browser.</p></div></div>
           <div className="stats-grid"><div><span>ANSWERS</span><strong>{progress.total}</strong></div>
             <div><span>BEST STREAK</span><strong>{progress.bestStreak}</strong></div>
             <div><span>RULES TO REVISIT</span><strong>{weakRules.length}</strong></div></div>
-          <section className="review-panel"><div className="review-heading"><h2>Rules to revisit</h2><p>Patterns with missed answers appear here.</p></div>
+          <section className="review-panel"><div className="review-heading"><h2>Rules to revisit</h2><p>Rules with missed answers appear here.</p></div>
             {weakRules.length ? weakRules.map(([id, score]) => <div className="weak-row" key={id}>
-              <div><strong>{id}</strong><span>{score.correct} correct · {score.attempts - score.correct} to revisit</span></div>
+              <div><strong>{id}</strong><span>{score.correct} correct · {score.attempts - score.correct} incorrect</span></div>
               <button onClick={() => { settings({ ruleId: id, scope: 'all', source: 'dictionary', target: FORMS.find((form) =>
                 verbs.some((verb) => conjugate(verb, form.id).rule.id === id))?.id ?? 'te' }); setPage('drill') }}>Practice →</button>
-            </div>) : <div className="review-empty"><span>✳</span><h3>A fresh start</h3><p>Practice a few verbs and your weak spots will show up here.</p>
-              <button className="primary-button" onClick={() => setPage('drill')}>Start practicing →</button></div>}
+            </div>) : <div className="review-empty"><h3>No missed rules</h3><p>Rules with incorrect answers will appear here.</p>
+              <button className="primary-button" onClick={() => setPage('drill')}>Practice</button></div>}
           </section>
-          <button className="weak-start" disabled={!weakRules.length} onClick={() => { settings({ weakOnly: true, ruleId: '', scope: 'all' }); setPage('drill') }}>Drill my weak verbs and rules →</button>
+          <button className="weak-start" disabled={!weakRules.length} onClick={() => { settings({ weakOnly: true, ruleId: '', scope: 'all' }); setPage('drill') }}>Practice missed verbs and rules →</button>
         </>}
       </main>
-      <footer><span>言 KOTOBA · VERB STUDIO</span><span>Dictionary: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict · EDRDG</a> · <a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a></span><span>Dictionary form, always at the center.</span></footer>
+      <footer><span>言 KOTOBA · VERB PRACTICE</span><span>Dictionary: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict · EDRDG</a> · <a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a></span></footer>
     </div>
   )
 }

@@ -12,10 +12,9 @@ nav button.nav-active:after { content: ''; position: absolute; bottom: 0; height
 .header-stat span { font-size: 18px; }
 main { width: min(1300px, 90vw); margin: 0 auto; flex: 1; padding: 62px 0 90px; }
 .page-heading { display: flex; align-items: end; justify-content: space-between; margin-bottom: 40px; gap: 20px; }
-.eyebrow, .prompt-caption, .exercise-number, .answer-area label, .settings-panel label, .learn-toolbar label { font-size: 10px; font-weight: 700; letter-spacing: 2.2px; color: #408670; }
+.prompt-caption, .exercise-number, .answer-area label, .settings-panel label, .learn-toolbar label { font-size: 10px; font-weight: 700; letter-spacing: 2.2px; color: #408670; }
 h1, .review-empty h3 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -2px; }
 h1 { font-size: clamp(44px, 5.2vw, 69px); line-height: 1.2; margin: 10px 0 9px; color: #1f3430; }
-h1 em { color: #c17c56; font-weight: 500; }
 .page-heading p { color: #79817d; font-size: 15px; }
 .heading-count { display: flex; flex-direction: column; align-items: end; border-left: 1px solid #dedfd7; padding-left: 26px; margin-bottom: 7px; color: #89938d; font-size: 12px; }
 .heading-count strong { font: 600 34px 'Fraunces', Georgia, serif; color: #205f50; }
@@ -23,13 +22,11 @@ h1 em { color: #c17c56; font-weight: 500; }
 .settings-panel, .exercise, .rule-card, .review-panel, .stats-grid > div { border: 1px solid #e9eae3; background: white; box-shadow: 0 6px 30px #30443a08; }
 .settings-panel { border-radius: 17px; padding: 27px 22px; }
 .panel-title { font-weight: 700; font-size: 15px; color: #284339; display: flex; align-items: center; gap: 10px; margin-bottom: 35px; }
-.tiny-icon { display: grid; place-items: center; border-radius: 9px; width: 27px; height: 27px; background: #e9f2ed; color: #32715c; font-size: 16px; }
 .settings-panel label { display: block; color: #88958a; margin: 24px 0 9px; }
 select { appearance: none; background: #fafaf7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%236b8578' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 15px center; border: 1px solid #e7eae3; border-radius: 9px; padding: 11px 35px 11px 13px; color: #314039; width: 100%; font-size: 13px; }
 .divider { border-top: 1px solid #eff0eb; margin: 32px 0 8px; }
 .rule-filter { margin-top: 20px; background: #e9f2ed; color: #28604e; border: 0; border-radius: 8px; padding: 10px; text-align: left; font-size: 11px; width: 100%; overflow-wrap: anywhere; }
 .rule-filter span { float: right; }
-.sidebar-footer { margin-top: 50px; border-top: 1px solid #eff0eb; padding-top: 19px; display: flex; gap: 10px; color: #9aa19a; font-size: 11px; line-height: 1.7; }
 .accent-spark { color: #d5946a; font-size: 19px; }
 .exercise { min-height: 605px; border-radius: 17px; padding: 30px 42px 0; display: flex; flex-direction: column; }
 .exercise-top, .exercise-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -47,9 +44,9 @@ select { appearance: none; background: #fafaf7 url("data:image/svg+xml,%3Csvg xm
 .input-row { display: flex; gap: 9px; margin-top: 10px; }
 .input-row input { flex: 1; min-width: 0; border: 1px solid #dce4d9; border-radius: 10px; background: #fbfcf9; padding: 16px 18px; color: #1c3b30; font-size: 18px; }
 .input-row input::placeholder { color: #adb7ad; font-size: 14px; }
-.primary-button { border: none; border-radius: 10px; background: #23634f; color: white; padding: 0 22px; font-size: 13px; font-weight: 700; min-height: 54px; white-space: nowrap; }
+.primary-button { display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 10px; background: #23634f; color: white; padding: 0 22px; font-size: 13px; font-weight: 700; min-height: 54px; white-space: nowrap; }
 .primary-button:hover { background: #184a3b; }
-.primary-button span { padding-left: 14px; font-size: 18px; }
+.primary-button span { padding-left: 14px; font-size: 18px; line-height: 1; }
 .answer-help { display: flex; justify-content: space-between; color: #a2aaa2; font-size: 11px; margin: 14px 3px; gap: 8px; }
 .answer-help button { background: none; border: 0; padding: 0; color: #3c8066; font-weight: 700; }
 .hint { background: #f9f3e8; padding: 10px 14px; border-radius: 8px; color: #866847; font-size: 13px; }
@@ -95,7 +92,6 @@ select { appearance: none; background: #fafaf7 url("data:image/svg+xml,%3Csvg xm
 .review-heading h2 { font: 600 25px 'Fraunces', Georgia, serif; color: #234336; }
 .review-heading p { font-size: 13px; color: #89988d; margin-top: 7px; }
 .review-empty { text-align: center; padding: 58px 10px; color: #829387; }
-.review-empty > span { color: #d1936c; font-size: 34px; }
 .review-empty h3 { color: #234336; font-size: 27px; margin: 8px; }
 .review-empty p { font-size: 13px; margin-bottom: 20px; }
 .weak-row { border-top: 1px solid #edf0e9; padding: 18px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -113,7 +109,7 @@ footer a { color: #517d68; text-underline-offset: 3px; }
   main { padding-top: 40px; }
   .workspace { grid-template-columns: 1fr; }
   .settings-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; align-items: end; }
-  .panel-title, .divider, .sidebar-footer, .rule-filter { grid-column: 1 / -1; margin: 0; }
+  .panel-title, .divider, .rule-filter { grid-column: 1 / -1; margin: 0; }
   .settings-panel label { margin: 10px 0 0; }
   .rule-grid { grid-template-columns: repeat(2, 1fr); }
 }
@@ -124,5 +120,5 @@ footer a { color: #517d68; text-underline-offset: 3px; }
   .exercise { padding: 22px 18px 0; min-height: 560px; }.prompt { padding: 35px 0; }.direction { margin-top: 19px; }
   .input-row { flex-direction: column; }.primary-button { min-height: 48px; }
   .rule-grid { grid-template-columns: 1fr; }.stats-grid { gap: 7px; }.stats-grid > div { padding: 14px 9px; }.stats-grid span { font-size: 8px; letter-spacing: 1px; }.stats-grid strong { font-size: 26px; }
-  footer { flex-wrap: wrap; font-size: 9px; } footer span:last-child { display: none; }
+  footer { flex-wrap: wrap; font-size: 9px; }
 }
