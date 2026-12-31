@@ -9,9 +9,9 @@ services:
       com.danngalann.subject: language-learning
       com.danngalann.app: japanese-conjugation
     networks:
-      - proxy
+      - zone-kotoba
 
 networks:
-  proxy:
+  zone-kotoba:
     external: true
-    name: proxy
+    name: zone-kotoba

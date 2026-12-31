@@ -48,6 +48,7 @@ Build and run the production site with Docker Compose:
 docker compose up --build -d
 ```
 
-The container serves Next.js on port 80 within the external Docker `proxy` network.
+The container serves Next.js on port 80 within the external Docker `zone-kotoba`
+network, which must exist first (`docker network create zone-kotoba`).
 The home-server Ansible configuration publishes it through Caddy at
 `https://kotoba.danngalann.com` and `http://kotoba.lan`.
